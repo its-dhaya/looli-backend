@@ -1,0 +1,17 @@
+{
+  "name": "looli-backend",
+  "version": "1.0.0",
+  "description": "Looli music streaming backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@distube/ytdl-core": "^4.16.12",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
