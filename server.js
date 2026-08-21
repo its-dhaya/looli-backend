@@ -32,7 +32,7 @@ app.get("/audio/:videoId", (req, res) => {
 
   const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
-  const ytDlp = spawn("python", [
+  const ytDlp = spawn("python3", [
     "-m",
     "yt_dlp",
     "--no-playlist",
