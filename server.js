@@ -44,32 +44,70 @@ app.get("/audio/:videoId", (req, res) => {
     videoUrl,
   ]);
 
-  res.setHeader("Content-Type", "audio/mp4");
-  res.setHeader("Transfer-Encoding", "chunked");
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  let startedStreaming = false;
+  let errorOutput = "";
 
-  ytDlp.stdout.pipe(res);
+  // AUDIO DATA
+  ytDlp.stdout.on("data", (chunk) => {
+    if (!startedStreaming) {
+      startedStreaming = true;
 
-  ytDlp.stderr.on("data", (data) => {
-    console.error(`YTDLP ERROR: ${data}`);
+      console.log("Audio stream started");
+
+      res.status(200);
+      res.setHeader("Content-Type", "audio/mp4");
+      res.setHeader("Transfer-Encoding", "chunked");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+    }
+
+    res.write(chunk);
   });
 
+  // YT-DLP ERRORS
+  ytDlp.stderr.on("data", (data) => {
+    const message = data.toString();
+
+    errorOutput += message;
+
+    console.error(`YTDLP ERROR: ${message}`);
+  });
+
+  // PROCESS ERROR
   ytDlp.on("error", (error) => {
     console.error("Failed to start yt-dlp:", error);
 
     if (!res.headersSent) {
       res.status(500).json({
         success: false,
-        error: error.message,
+        error: "Failed to start yt-dlp",
       });
     }
   });
 
+  // PROCESS FINISHED
   ytDlp.on("close", (code) => {
     console.log(`yt-dlp finished with code: ${code}`);
     console.log("==============================\n");
+
+    // yt-dlp failed before sending audio
+    if (code !== 0 && !startedStreaming) {
+      if (!res.headersSent) {
+        res.status(500).json({
+          success: false,
+          error: "Failed to fetch audio from YouTube",
+          details: errorOutput,
+        });
+      }
+
+      return;
+    }
+
+    if (!res.writableEnded) {
+      res.end();
+    }
   });
 
+  // CLIENT DISCONNECTED
   req.on("close", () => {
     console.log("Client disconnected. Stopping yt-dlp.");
 

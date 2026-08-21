@@ -4,7 +4,7 @@
   "description": "Looli music streaming backend",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node init && node server.js"
   },
   "keywords": [],
   "author": "",
